@@ -87,20 +87,22 @@ There are no right or wrong answers; we are interested in your own judgement. Th
   parts: [
     {
       id: "compare",
-      name: "Compare two avatars",
-      summary: "Pick the avatar that signs the sentence better.",
+      name: "Compare four avatars",
+      summary: "Pick the avatar that signs the sentence best.",
       // Labels drawn above the video's panels, left to right.
-      panels: ["GT Video", "Avatar A", "Avatar B"],
-      instructions: `Each clip shows the real signer (GT Video) on the left and two avatars, A and B. The avatars were created by computer from the English sentence alone; they never saw the video, so they will not copy the signer's exact timing or style.
+      panels: ["GT Video", "Avatar A", "Avatar B", "Avatar C", "Avatar D"],
+      instructions: `Each clip shows the real signer (GT Video) on the left and four avatars, A, B, C and D. The avatars were created by computer from the English sentence alone; they never saw the video, so they will not copy the signer's exact timing or style.
 
-Watch the clip, then choose the avatar whose signing conveys the meaning of the sentence better, judging against the real signer. If they seem close, pick the one you think is slightly better.`,
+Watch the clip, then choose the one avatar whose signing conveys the meaning of the sentence best, judging against the real signer. If several seem close, pick the one you think is slightly better.`,
       question: {
-        id: "pair_preference",
-        text: "Which avatar conveys the meaning of the signing in the real video (GT Video) better?",
-        // value: what is saved (the Sheet's Mapping tab says which system each A/B is). keys: keyboard shortcuts.
+        id: "best_of_four",
+        text: "Which avatar conveys the meaning of the signing in the real video (GT Video) best?",
+        // value: what is saved (the Sheet's Mapping tab says which system each letter is). keys: keyboard shortcuts.
         options: [
           { value: "A", label: "Avatar A", keys: ["a", "1"] },
           { value: "B", label: "Avatar B", keys: ["b", "2"] },
+          { value: "C", label: "Avatar C", keys: ["c", "3"] },
+          { value: "D", label: "Avatar D", keys: ["d", "4"] },
         ],
       },
     },

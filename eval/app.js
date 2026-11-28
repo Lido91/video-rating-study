@@ -404,8 +404,13 @@
   // ---------- flow ----------
   const partById = (id) => parts.find((p) => p.id === id);
   const partNumber = (id) => parts.findIndex((p) => p.id === id) + 1;
-  const tones = (n) => Array.from({ length: n }, (_, i) => (i === 0 ? "real" : ["a", "b", "c"][i - 1] || "c"));
-  const optionTone = (opt) => (opt.value === "A" ? "a" : opt.value === "B" ? "b" : "");
+  // Colour keys: the real signer is grey, avatars A-D get their own colours (panel labels and answer buttons match).
+  const TONES = ["a", "b", "c", "d"];
+  const tones = (n) => Array.from({ length: n }, (_, i) => (i === 0 ? "real" : TONES[(i - 1) % TONES.length]));
+  const optionTone = (opt) => {
+    const i = "ABCD".indexOf(String(opt.value));
+    return String(opt.value).length === 1 && i >= 0 ? TONES[i] : "";
+  };
 
   function next() {
     const remaining = state.plan.filter((e) => !state.done.includes(e.id));
@@ -459,6 +464,7 @@
     dividers.textContent = "";
     const t = tones(part.panels.length);
     $("viewer").style.setProperty("--panels", part.panels.length);
+    $("screen-trial").dataset.panels = part.panels.length;
     part.panels.forEach((name, i) => {
       const tag = el("span", `panel-label tone-${t[i]}`);
       tag.append(el("span", "swatch"), el("span", "", name));

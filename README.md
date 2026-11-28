@@ -160,7 +160,7 @@ Add `--seed 7` for a different set (add the new clips' sentences to `subtitles.t
 
 A two-part study at https://lido91.github.io/video-rating-study/eval/ with its own page design (`eval/index.html`, `style.css`, `app.js`); settings are in `eval/config.js`. After the background questions, each rater does:
 
-1. **Compare two avatars** (10 clips, the comparison clips of the demo page). The real signer is shown next to Avatar A and Avatar B, and the rater picks the avatar that conveys the meaning better (`pair_preference`: `A` or `B`, no tie option). A and B are the same two systems, in the same order, in every clip.
+1. **Compare four avatars** (10 clips, the comparison clips of the demo page). The real signer is shown next to Avatars A, B, C and D, and the rater picks the one avatar that conveys the meaning best (`best_of_four`: `A`-`D`). The four systems are in the same order in every clip. (Answers given before this change are `pair_preference`, A or B.)
 2. **Rate the reconstruction** (30 clips, the reconstruction clips of the demo page). GT Video next to GT Mesh, rated 1–5 with the same question (`mesh_fidelity`, same wording) and video ids as `mesh/`, so the answers can be compared clip by clip.
 
 Clips are shuffled within each part, the panel labels are drawn by the page (the ones burned into the videos are cut off), and the sentence is shown above each clip.
@@ -168,7 +168,7 @@ Clips are shuffled within each part, the panel labels are drawn by the page (the
 **Videos.** `compare_clips.txt` and `recon_clips.txt` list the source clips, `subtitles.tsv` their sentences. To rebuild (the folders are the demo page's videos; `--names` only goes into `mapping.csv`):
 
 ```bash
-python3 eval/make_eval_videos.py --compare <comparison videos> --recon <GT Video | GT Mesh videos> --names X,Y
+python3 eval/make_eval_videos.py --compare <comparison videos> --recon <GT Video | GT Mesh videos> --names A,B,C,D
 ```
 
 **Mapping.** The Part 1 files have neutral names (`c01-<hash>.mp4`). Which system is A and B is written to `eval/mapping.csv`, which is git-ignored: keep it private and paste it into the Sheet's Mapping tab (columns `video_id`, `A`, `B`; `clip` is the source clip, for reference). The Summary then shows the preference per system with a 95% CI and the position check.
