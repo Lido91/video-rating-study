@@ -137,9 +137,9 @@ Finally, choose the one avatar that conveys the meaning best. If several seem cl
       ],
     },
     {
-      // GT Mesh rating: left out since 2026-11-28 (set skip: false to bring it back).
+      // GT Mesh rating. Set skip: true to leave it out of the study.
       id: "recon",
-      skip: true,
+      skip: false,
       name: "Rate the GT Mesh",
       summary: "Rate how well the GT Mesh reflects the real video (GT Video).",
       panels: ["GT Video", "GT Mesh"],

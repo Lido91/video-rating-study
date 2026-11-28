@@ -163,7 +163,7 @@ A study at https://lido91.github.io/video-rating-study/eval/ with its own page d
 - `rating_A` … `rating_D`: how well each avatar conveys the meaning of the real signing, 1 (not at all) to 5 (fully); the full scale is in the part's instructions in `config.js`.
 - `best_of_four`: the one avatar that conveys the meaning best (`A`-`D`).
 
-Clips are shuffled per rater, the panel labels are drawn by the page (the ones burned into the videos are cut off), and the sentence is shown above each clip. A second part, the GT Video | GT Mesh rating (`mesh_fidelity`, 30 clips, same question and video ids as `mesh/`), is still defined in `config.js` but switched off (`skip: true`). Answers given before these changes are `pair_preference` (A/B) and `mesh_fidelity`.
+Clips are shuffled per rater, the panel labels are drawn by the page (the ones burned into the videos are cut off), and the sentence is shown above each clip. Then a second part: the GT Video | GT Mesh rating (`mesh_fidelity`, 30 clips, 1-5, same question and video ids as `mesh/`). Either part can be left out with `skip: true` in `config.js`. Answers given before these changes are `pair_preference` (A/B) and `mesh_fidelity`.
 
 **Videos.** `compare_clips.txt` and `recon_clips.txt` list the source clips, `subtitles.tsv` their sentences. To rebuild (the folders are the demo page's videos; `--names` only goes into `mapping.csv`):
 
