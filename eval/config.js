@@ -11,7 +11,7 @@ window.STUDY_CONFIG = {
   // to run in demo mode: answers stay in the browser (and are sent once a URL is filled in).
   scriptUrl: "https://script.google.com/macros/s/AKfycbzzrTy45y1uPXbmLtAKnLC5G6ls0zVctaMtzFoqt6KStAUX0GCdCCz8lYIbT_evuEBAVw/exec",
 
-  intro: `In this study you will watch short clips of American Sign Language. Each clip shows a real person signing an English sentence next to one or two 3D avatars, and you tell us how well the avatars sign.
+  intro: `In this study you will watch short clips of American Sign Language. Each clip shows a real person signing an English sentence next to four 3D avatars, and you rate how well each avatar signs it.
 
 There are no right or wrong answers; we are interested in your own judgement. The avatars have no facial expression or mouth movement, so please judge only what the hands, arms and body convey.`,
 
@@ -83,31 +83,63 @@ There are no right or wrong answers; we are interested in your own judgement. Th
     },
   ],
 
-  // The two parts, in the order raters see them. Clips are shuffled within each part.
+  // The parts, in the order raters see them. Clips are shuffled within each part. A part with
+  // skip: true is left out of the study (its clips and answers stay as they are).
   parts: [
     {
       id: "compare",
       name: "Compare four avatars",
-      summary: "Pick the avatar that signs the sentence best.",
+      summary: "Rate four avatars from 1 to 5, then pick the best one.",
       // Labels drawn above the video's panels, left to right.
       panels: ["GT Video", "Avatar A", "Avatar B", "Avatar C", "Avatar D"],
       instructions: `Each clip shows the real signer (GT Video) on the left and four avatars, A, B, C and D. The avatars were created by computer from the English sentence alone; they never saw the video, so they will not copy the signer's exact timing or style.
 
-Watch the clip, then choose the one avatar whose signing conveys the meaning of the sentence best, judging against the real signer. If several seem close, pick the one you think is slightly better.`,
-      question: {
-        id: "best_of_four",
-        text: "Which avatar conveys the meaning of the signing in the real video (GT Video) best?",
-        // value: what is saved (the Sheet's Mapping tab says which system each letter is). keys: keyboard shortcuts.
-        options: [
-          { value: "A", label: "Avatar A", keys: ["a", "1"] },
-          { value: "B", label: "Avatar B", keys: ["b", "2"] },
-          { value: "C", label: "Avatar C", keys: ["c", "3"] },
-          { value: "D", label: "Avatar D", keys: ["d", "4"] },
-        ],
-      },
+Watch the clip, then rate each avatar from 1 to 5 for how well its signing conveys the meaning of the real signer:
+
+5 Fully: the same meaning as the real signer; a signer would understand it without the English text.
+4 Mostly: the meaning is clear; small errors in handshape or movement do not change it.
+3 Partly: about half of the meaning comes across; some signs are unclear or wrong.
+2 Barely: only a few signs are recognizable; the overall meaning is lost.
+1 Not at all: no recognizable signs, or a different meaning.
+
+Finally, choose the one avatar that conveys the meaning best. If several seem close, pick the one you think is slightly better.`,
+      // The questions asked for each clip, in order. A question with rows asks the same scale once per row
+      // (one saved answer per row id). value: what is saved; the Sheet's Mapping tab says which system each letter is.
+      questions: [
+        {
+          id: "rating",
+          text: "How well does each avatar convey the meaning of the signing in the real video (GT Video)?",
+          scale: true,
+          rows: [
+            { id: "rating_A", label: "Avatar A" },
+            { id: "rating_B", label: "Avatar B" },
+            { id: "rating_C", label: "Avatar C" },
+            { id: "rating_D", label: "Avatar D" },
+          ],
+          options: [
+            { value: "1", label: "Not at all" },
+            { value: "2", label: "Barely" },
+            { value: "3", label: "Partly" },
+            { value: "4", label: "Mostly" },
+            { value: "5", label: "Fully" },
+          ],
+        },
+        {
+          id: "best_of_four",
+          text: "Which avatar conveys the meaning best?",
+          options: [
+            { value: "A", label: "Avatar A", keys: ["a"] },
+            { value: "B", label: "Avatar B", keys: ["b"] },
+            { value: "C", label: "Avatar C", keys: ["c"] },
+            { value: "D", label: "Avatar D", keys: ["d"] },
+          ],
+        },
+      ],
     },
     {
+      // GT Mesh rating: left out since 2026-11-28 (set skip: false to bring it back).
       id: "recon",
+      skip: true,
       name: "Rate the GT Mesh",
       summary: "Rate how well the GT Mesh reflects the real video (GT Video).",
       panels: ["GT Video", "GT Mesh"],

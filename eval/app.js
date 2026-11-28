@@ -3,7 +3,8 @@
 
   const cfg = window.STUDY_CONFIG || {};
   const library = window.STUDY_VIDEOS || {};
-  const parts = (cfg.parts || []).filter((p) => p && p.id && p.question && Array.isArray(library[p.id]));
+  const parts = (cfg.parts || []).filter((p) => p && p.id && !p.skip && (p.question || p.questions) && Array.isArray(library[p.id]));
+  const multiPart = parts.length > 1;
   const survey = (cfg.survey || []).filter((q) => q && q.id && q.text);
   const demo = !cfg.scriptUrl;
   const studyId = cfg.studyId || "study";
@@ -270,8 +271,11 @@
   let state = null;   // { raterId, sessionId, plan, done, surveyAnswers, partsSeen }
   let trial = null;   // the clip on screen
 
-  function minutesFor(clips) {
-    return Math.max(5, Math.ceil((clips * 27) / 60 / 5) * 5);
+  // About 15 s to watch a clip plus 8 s per answer, rounded up to 5 minutes.
+  function minutesFor(part) {
+    const clips = library[part.id].length;
+    const answers = (part.questions || [part.question]).reduce((n, q) => n + (Array.isArray(q.rows) ? q.rows.length : 1), 0);
+    return Math.max(5, Math.ceil((clips * (15 + 8 * answers)) / 60 / 5) * 5);
   }
 
   function renderWelcome() {
@@ -281,15 +285,15 @@
     $("study-title").textContent = title;
     paragraphs(cfg.intro, $("intro"));
 
-    const total = parts.reduce((n, p) => n + library[p.id].length, 0);
-    $("welcome-eyebrow").textContent = `Research study · about ${minutesFor(total)} minutes`;
+    const minutes = parts.reduce((n, p) => n + minutesFor(p), 0);
+    $("welcome-eyebrow").textContent = `Research study · about ${minutes} minutes`;
 
     const cards = $("part-cards");
     cards.textContent = "";
     parts.forEach((part, i) => {
       const card = el("div", "part-card");
       card.append(
-        el("span", "part-num", `Part ${i + 1}`),
+        el("span", "part-num", multiPart ? `Part ${i + 1}` : "The task"),
         el("strong", "part-name", part.name || part.id),
         el("span", "part-summary", part.summary || ""),
         el("span", "part-clips", `${library[part.id].length} clips`),
@@ -438,13 +442,13 @@
   function showPart(part) {
     const n = partNumber(part.id);
     const count = library[part.id].length;
-    $("part-eyebrow").textContent = `Part ${n} of ${parts.length}`;
+    $("part-eyebrow").textContent = multiPart ? `Part ${n} of ${parts.length}` : "How it works";
     $("part-title").textContent = part.name || part.id;
     sketch(part, $("part-sketch"));
     paragraphs(part.instructions, $("part-instructions"));
-    $("part-count").textContent = `${count} clips · about ${minutesFor(count)} minutes`;
+    $("part-count").textContent = `${count} clips · about ${minutesFor(part)} minutes`;
     $("part-start").textContent = "";
-    $("part-start").append(`Begin Part ${n} `, Object.assign(el("span", "", "→"), { ariaHidden: "true" }));
+    $("part-start").append(multiPart ? `Begin Part ${n} ` : "Begin ", Object.assign(el("span", "", "→"), { ariaHidden: "true" }));
     $("part-start").onclick = () => {
       state.partsSeen.push(part.id);
       saveState();
@@ -473,31 +477,89 @@
     });
   }
 
-  function renderOptions(q) {
-    const box = $("options");
-    box.textContent = "";
-    box.className = `options ${q.scale ? "scale" : "choice"}`;
-    box.style.setProperty("--n", q.options.length);
-    q.options.forEach((opt, i) => {
-      const b = el("button", `option ${optionTone(opt) ? `tone-${optionTone(opt)}` : ""}`);
-      b.type = "button";
-      b.setAttribute("role", "radio");
-      b.setAttribute("aria-checked", "false");
-      b.dataset.index = i;
-      if (q.scale) {
-        b.append(el("span", "option-num", opt.value), el("span", "option-label", opt.label));
+  // The answers a part asks for on each clip. A question with rows becomes one item per row
+  // (same scale, its own saved id); every item is saved as its own row in the Sheet.
+  function itemsOf(part) {
+    const items = [];
+    for (const q of part.questions || [part.question]) {
+      if (Array.isArray(q.rows)) {
+        q.rows.forEach((r, i) => items.push({ id: r.id, label: r.label, tone: TONES[i % TONES.length], options: q.options, scale: !!q.scale, group: q }));
       } else {
-        if (optionTone(opt)) b.append(el("span", "swatch"));
-        b.append(el("span", "option-label", opt.label));
-        const key = (opt.keys && opt.keys[0]) || "";
-        if (key) b.append(el("kbd", "", key.toUpperCase()));
+        items.push({ id: q.id, options: q.options, scale: !!q.scale, group: q });
       }
-      b.addEventListener("click", () => choose(i));
-      box.append(b);
+    }
+    return items;
+  }
+
+  function optionButton(item, idx, i) {
+    const opt = item.options[i];
+    const tone = !item.scale && optionTone(opt);
+    const b = el("button", `option ${tone ? `tone-${tone}` : ""}`);
+    b.type = "button";
+    b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", "false");
+    b.dataset.item = idx;
+    b.dataset.index = i;
+    if (item.scale) {
+      b.append(el("span", "option-num", opt.value));
+      if (!item.group.rows) b.append(el("span", "option-label", opt.label));
+      b.setAttribute("aria-label", `${opt.value} ${opt.label}`);
+    } else {
+      if (tone) b.append(el("span", "swatch"));
+      b.append(el("span", "option-label", opt.label));
+      const key = (opt.keys && opt.keys[0]) || "";
+      if (key && trial.items.length === 1) b.append(el("kbd", "", key.toUpperCase()));
+    }
+    b.addEventListener("click", () => choose(idx, i));
+    return b;
+  }
+
+  function renderQuestions() {
+    const box = $("questions");
+    box.textContent = "";
+    const items = trial.items;
+    const groups = [...new Set(items.map((it) => it.group))];
+    groups.forEach((q, gi) => {
+      const block = el("div", "q-block");
+      const title = el("p", "question", q.text);
+      title.id = `q-title-${gi}`;
+      block.append(title);
+      if (Array.isArray(q.rows)) {
+        const grid = el("div", "rating-grid");
+        grid.style.setProperty("--n", q.options.length);
+        grid.append(el("span", "rg-corner"));
+        for (const opt of q.options) {
+          const head = el("span", "rg-head");
+          head.append(el("strong", "", opt.value), el("small", "", opt.label));
+          grid.append(head);
+        }
+        items.forEach((it, idx) => {
+          if (it.group !== q) return;
+          const label = el("span", `rg-label tone-${it.tone}`);
+          label.append(el("span", "swatch"), el("span", "", it.label));
+          grid.append(label);
+          const row = el("div", "rg-row");
+          row.setAttribute("role", "radiogroup");
+          row.setAttribute("aria-label", `${it.label}: ${q.text}`);
+          it.options.forEach((_, i) => row.append(optionButton(it, idx, i)));
+          grid.append(row);
+        });
+        block.append(grid);
+      } else {
+        const idx = items.findIndex((it) => it.group === q);
+        const row = el("div", `options ${q.scale ? "scale" : "choice"}`);
+        row.style.setProperty("--n", q.options.length);
+        row.setAttribute("role", "radiogroup");
+        row.setAttribute("aria-labelledby", title.id);
+        q.options.forEach((_, i) => row.append(optionButton(items[idx], idx, i)));
+        block.append(row);
+      }
+      box.append(block);
     });
-    $("key-hint").textContent = q.scale
-      ? `Keys ${q.options[0].value}–${q.options[q.options.length - 1].value} to rate · Enter for next`
-      : `Keys ${q.options.map((o) => ((o.keys && o.keys[0]) || "").toUpperCase()).filter(Boolean).join(" / ")} to answer · Enter for next`;
+    const only = items.length === 1 ? items[0] : null;
+    $("key-hint").textContent = !only ? "Space to replay · Enter for next"
+      : only.scale ? `Keys ${only.options[0].value}–${only.options[only.options.length - 1].value} to rate · Enter for next`
+      : `Keys ${only.options.map((o) => ((o.keys && o.keys[0]) || "").toUpperCase()).filter(Boolean).join(" / ")} to answer · Enter for next`;
   }
 
   function setOverlay(mode, text, progress) {
@@ -520,7 +582,7 @@
     trial = {
       entry,
       part,
-      q: part.question,
+      items: itemsOf(part),
       index: state.done.length + 1,
       plays: 0,
       stalls: 0,
@@ -529,19 +591,18 @@
       watched: false,
       failed: false,
       ready: false,
-      answer: null,
+      answers: {},
       endedAt: 0,
       shownAt: Date.now(),
     };
 
-    $("part-chip").textContent = `Part ${partNumber(part.id)} · ${part.name}`;
+    $("part-chip").textContent = multiPart ? `Part ${partNumber(part.id)} · ${part.name}` : part.name;
     $("progress-text").textContent = `Clip ${position} of ${inPart.length}`;
     $("progress-fill").style.width = `${((position - 1) / inPart.length) * 100}%`;
     $("sentence").textContent = info.sentence ? `“${info.sentence}”` : "";
     $("stage").classList.toggle("no-sentence", !info.sentence);
     renderPanels(part);
-    $("question-text").textContent = part.question.text;
-    renderOptions(part.question);
+    renderQuestions();
     $("answer").classList.add("locked");
     $("next-btn").disabled = true;
     $("play-btn").disabled = true;
@@ -640,11 +701,12 @@
     updateHint();
   });
 
-  function choose(i) {
+  function choose(idx, i) {
     const t = trial;
     if (!t || (cfg.requireFullWatch !== false && !t.watched)) return;
-    t.answer = t.q.options[i].value;
-    for (const b of document.querySelectorAll("#options .option")) {
+    const item = t.items[idx];
+    t.answers[item.id] = item.options[i].value;
+    for (const b of document.querySelectorAll(`#questions .option[data-item="${idx}"]`)) {
       b.setAttribute("aria-checked", String(Number(b.dataset.index) === i));
     }
     updateHint();
@@ -655,13 +717,16 @@
     if (!t) return;
     const watched = t.watched || cfg.requireFullWatch === false;
     if (!watched && cfg.requireFullWatch === false) $("answer").classList.remove("locked");
-    $("next-btn").disabled = !t.failed && !(watched && t.answer !== null);
+    const left = t.items.filter((it) => t.answers[it.id] === undefined).length;
+    $("next-btn").disabled = !t.failed && !(watched && !left);
     let hint = "";
     if (t.failed) hint = "Click Next to skip this clip.";
     else if (!t.ready) hint = "";
     else if (!t.plays && !t.watched) hint = "Press Play (or Space) to watch the clip.";
     else if (!watched) hint = "You can answer once the clip finishes.";
-    else if (t.answer === null) hint = "Replay as often as you like, then answer below.";
+    else if (left) hint = t.items.length > 1 && left < t.items.length
+      ? `${left} answer${left > 1 ? "s" : ""} left. Replay as often as you like.`
+      : "Replay as often as you like, then answer below.";
     else hint = "Ready: press Next (or Enter).";
     $("trial-hint").textContent = hint;
   }
@@ -675,8 +740,6 @@
       rater_id: state.raterId,
       session_id: state.sessionId,
       video_id: t.entry.id,
-      question: t.q.id,
-      options: t.q.options.map((o) => o.value).join("|"),
       trial_index: t.index,
       plays: Math.max(0, t.plays),
       stalls: t.stalls,
@@ -684,9 +747,11 @@
       response_ms: Date.now() - (t.endedAt || t.shownAt),
       screen: `${screen.width}x${screen.height}`,
       client_time: new Date().toISOString(),
-      submission_id: uuid(),
     };
-    record([t.failed ? { ...base, choice: "", note: "playback_error" } : { ...base, choice: t.answer, note: "" }]);
+    const opts = (it) => it.options.map((o) => o.value).join("|");
+    record(t.failed
+      ? [{ ...base, question: t.items[0].id, options: opts(t.items[0]), choice: "", note: "playback_error", submission_id: uuid() }]
+      : t.items.map((it) => ({ ...base, question: it.id, options: opts(it), choice: t.answers[it.id], note: "", submission_id: uuid() })));
     state.done.push(t.entry.id);
     saveState();
     next();
@@ -713,9 +778,12 @@
       play();
       return;
     }
+    // Answer keys only when the clip has a single question; with several, a key would be ambiguous.
+    if (trial.items.length !== 1) return;
     const key = e.key.toLowerCase();
-    const i = trial.q.options.findIndex((o) => (o.keys || [String(o.value).toLowerCase()]).includes(key));
-    if (i >= 0) choose(i);
+    const item = trial.items[0];
+    const i = item.options.findIndex((o) => (o.keys || [String(o.value).toLowerCase()]).includes(key));
+    if (i >= 0) choose(0, i);
   });
 
   // ---------- done ----------
@@ -757,6 +825,14 @@
 
   // ---------- start ----------
   if (demo) $("demo-banner").hidden = false;
+
+  // The step bar shows only the parts in use; a single part is just called "Clips".
+  const stepIds = new Set(["welcome", "survey", "done", ...parts.map((p) => p.id)]);
+  for (const li of document.querySelectorAll("#steps li")) if (!stepIds.has(li.dataset.step)) li.remove();
+  if (!multiPart && parts[0]) {
+    const name = document.querySelector(`#steps li[data-step="${parts[0].id}"] .step-name`);
+    if (name) name.textContent = "Clips";
+  }
 
   // Answers given while the page ran in demo mode (before a Sheet was connected) are sent now.
   // The Sheet ignores rows it already has, so this is safe to repeat.

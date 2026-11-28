@@ -158,12 +158,12 @@ Add `--seed 7` for a different set (add the new clips' sentences to `subtitles.t
 
 ## Evaluation study (eval/)
 
-A two-part study at https://lido91.github.io/video-rating-study/eval/ with its own page design (`eval/index.html`, `style.css`, `app.js`); settings are in `eval/config.js`. After the background questions, each rater does:
+A study at https://lido91.github.io/video-rating-study/eval/ with its own page design (`eval/index.html`, `style.css`, `app.js`); settings are in `eval/config.js`. After the background questions, each rater watches the **20 videos of the paper's earlier user study** (10 OpenASL, 10 How2Sign, `compare_clips.txt`). Each clip shows the real signer (GT Video) next to Avatars A, B, C and D, always in the same order, and the rater answers:
 
-1. **Compare four avatars** (10 clips, the comparison clips of the demo page). The real signer is shown next to Avatars A, B, C and D, and the rater picks the one avatar that conveys the meaning best (`best_of_four`: `A`-`D`). The four systems are in the same order in every clip. (Answers given before this change are `pair_preference`, A or B.)
-2. **Rate the reconstruction** (30 clips, the reconstruction clips of the demo page). GT Video next to GT Mesh, rated 1–5 with the same question (`mesh_fidelity`, same wording) and video ids as `mesh/`, so the answers can be compared clip by clip.
+- `rating_A` … `rating_D`: how well each avatar conveys the meaning of the real signing, 1 (not at all) to 5 (fully); the full scale is in the part's instructions in `config.js`.
+- `best_of_four`: the one avatar that conveys the meaning best (`A`-`D`).
 
-Clips are shuffled within each part, the panel labels are drawn by the page (the ones burned into the videos are cut off), and the sentence is shown above each clip.
+Clips are shuffled per rater, the panel labels are drawn by the page (the ones burned into the videos are cut off), and the sentence is shown above each clip. A second part, the GT Video | GT Mesh rating (`mesh_fidelity`, 30 clips, same question and video ids as `mesh/`), is still defined in `config.js` but switched off (`skip: true`). Answers given before these changes are `pair_preference` (A/B) and `mesh_fidelity`.
 
 **Videos.** `compare_clips.txt` and `recon_clips.txt` list the source clips, `subtitles.tsv` their sentences. To rebuild (the folders are the demo page's videos; `--names` only goes into `mapping.csv`):
 
@@ -171,9 +171,9 @@ Clips are shuffled within each part, the panel labels are drawn by the page (the
 python3 eval/make_eval_videos.py --compare <comparison videos> --recon <GT Video | GT Mesh videos> --names A,B,C,D
 ```
 
-**Mapping.** The Part 1 files have neutral names (`c01-<hash>.mp4`). Which system is A and B is written to `eval/mapping.csv`, which is git-ignored: keep it private and paste it into the Sheet's Mapping tab (columns `video_id`, `A`, `B`; `clip` is the source clip, for reference). The Summary then shows the preference per system with a 95% CI and the position check.
+**Mapping.** The clip files have neutral names (`c01-<hash>.mp4`). Which system is A, B, C and D is written to `eval/mapping.csv`, which is git-ignored: keep it private and paste it into the Sheet's Mapping tab (columns `video_id`, `A`-`D`; `clip` is the source clip, for reference). The Summary then shows the `best_of_four` preference per system with a 95% CI. The `rating_A` … `rating_D` means appear in its rating table by letter; since the order is fixed, each letter is one system.
 
-**Sheet.** Use a new Google Sheet (step 2, same `apps-script/Code.gs`) and put its web app URL in `eval/config.js` → `scriptUrl`. Until then the page runs in demo mode.
+**Sheet.** Answers go to the study's own Google Sheet (web app URL in `eval/config.js` → `scriptUrl`; same `apps-script/Code.gs`).
 
 **Links.** e.g. `https://lido91.github.io/video-rating-study/eval/?id=P001`. Add `&reset` to start over on the same device while testing.
 
