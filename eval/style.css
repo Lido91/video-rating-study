@@ -442,6 +442,30 @@ main { padding: 44px 24px 96px; }
 .answer.locked .options { opacity: 0.4; pointer-events: none; }
 .question { margin: 0 0 16px; font-size: 18px; font-weight: 640; }
 
+/* "Focus on the hands": a highlighted box on the welcome and part pages, a one-line reminder on every clip. */
+.focus-box {
+  margin: 22px 0;
+  padding: 16px 18px 16px 20px;
+  border: 1px solid var(--accent);
+  border-left-width: 5px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 16px;
+}
+.focus-box .focus-title { display: block; margin-bottom: 6px; color: var(--accent); font-size: 17px; font-weight: 700; }
+.focus-box p { margin: 0; }
+.focus-reminder {
+  margin: 0 0 16px;
+  padding: 9px 14px;
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .options { display: grid; gap: 10px; }
 .options.choice { grid-template-columns: repeat(var(--n, 3), 1fr); }
 .options.scale { grid-template-columns: repeat(var(--n, 5), 1fr); }

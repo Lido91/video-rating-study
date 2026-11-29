@@ -13,7 +13,14 @@ window.STUDY_CONFIG = {
 
   intro: `In this study you will watch short clips of American Sign Language. Each clip shows a real person signing an English sentence next to four 3D avatars, and you rate how well each avatar signs it.
 
-There are no right or wrong answers; we are interested in your own judgement. The avatars have no facial expression or mouth movement, so please judge only what the hands, arms and body convey.`,
+There are no right or wrong answers; we are interested in your own judgement.`,
+
+  // Highlighted box on the welcome page and before each part; `short` is repeated above the questions of every clip.
+  focus: {
+    title: "Please focus on the hands",
+    text: "Rate the signing mainly by what the hands express: handshapes, hand and arm movements, and where the hands are placed. Facial expressions and mouth movements are not part of this evaluation, so please do not let them affect your ratings.",
+    short: "Judge the hands only. Facial expression is not part of this evaluation.",
+  },
 
   notes: [
     "Please use a computer rather than a phone.",

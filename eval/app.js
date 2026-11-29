@@ -74,6 +74,16 @@
     }
   }
 
+  // The "focus on the hands" box (config `focus`); hidden when the config has none.
+  function focusBox(container) {
+    const f = cfg.focus;
+    container.textContent = "";
+    container.hidden = !(f && f.text);
+    if (container.hidden) return;
+    if (f.title) container.append(el("strong", "focus-title", f.title));
+    container.append(el("p", "", f.text));
+  }
+
   function el(tag, className, text) {
     const e = document.createElement(tag);
     if (className) e.className = className;
@@ -284,6 +294,10 @@
     $("brand-title").textContent = title;
     $("study-title").textContent = title;
     paragraphs(cfg.intro, $("intro"));
+    focusBox($("focus-welcome"));
+    const reminder = (cfg.focus && cfg.focus.short) || "";
+    $("focus-reminder").textContent = reminder;
+    $("focus-reminder").hidden = !reminder;
 
     const minutes = parts.reduce((n, p) => n + minutesFor(p), 0);
     $("welcome-eyebrow").textContent = `Research study · about ${minutes} minutes`;
@@ -446,6 +460,7 @@
     $("part-title").textContent = part.name || part.id;
     sketch(part, $("part-sketch"));
     paragraphs(part.instructions, $("part-instructions"));
+    focusBox($("focus-part"));
     $("part-count").textContent = `${count} clips · about ${minutesFor(part)} minutes`;
     $("part-start").textContent = "";
     $("part-start").append(multiPart ? `Begin Part ${n} ` : "Begin ", Object.assign(el("span", "", "→"), { ariaHidden: "true" }));
